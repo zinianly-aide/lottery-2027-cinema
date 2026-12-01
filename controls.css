@@ -62,3 +62,10 @@ body.ram-active #note{color:#91bce8}
 body.spray-active header{display:none}
 body.spray-active .speed-dock{top:auto;bottom:16px;right:16px;max-height:70dvh}
 body.spray-active .speed-dock:not([open]){max-height:58px}
+
+
+/* Live scene-width and holographic photo integration controls. */
+.speed-dock .width-presets button.active{background:linear-gradient(110deg,#105f88,#513f9a)}
+.speed-dock #stage-width,.speed-dock #portrait-mix{accent-color:#73dcff;touch-action:pan-x}
+.speed-dock #portrait-mix-value{color:#d0acff}
+@media(max-height:680px){.speed-dock .dock-body{max-height:calc(100dvh - 100px);overflow-y:auto}}

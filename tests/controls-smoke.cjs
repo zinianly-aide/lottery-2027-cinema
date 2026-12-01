@@ -21,6 +21,7 @@ const effects={palette:'galaxy',burst:k=>bursts.push(k),setPalette(k){this.palet
 const mesh={instanceColor:{needsUpdate:false},setColorAt(){meshUpdates++;}};
 const referenceIntensities=[],depthIntensities=[];
 const context={qs:{get:()=>null},ramReference:{ready:true,setIntensity:n=>referenceIntensities.push(n)},ramDepth:{ready:true,setIntensity:n=>depthIntensities.push(n)},ramSpray:{setIntensity:()=>{}},document:doc,window:{},effects,mesh,N:850,random:(n,k)=>((n*31+k)%100)/100,THREE:{Color:class{setHSL(){return this}}},morph:()=>{},playbackRate:1,paused:false,mobile:false,updateParticleColors:()=>{meshUpdates+=850;}};
+context.stageWidth=1;context.portraitMix={count:30,mix:.35};context.setStageWidth=()=>{};context.setPortraitMix=()=>{};
 vm.runInNewContext(script.slice(split),context);
 assert.equal(context.window.cinemaControls.speed,1);
 assert.equal(nodes['speed-value'].textContent,'1.00×');

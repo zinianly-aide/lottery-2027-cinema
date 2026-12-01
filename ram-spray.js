@@ -116,7 +116,7 @@ export function createRamSpray(T, scene, {quality='medium',maxTextureSize=4096,p
     }
     if(changed)cards.instanceMatrix.needsUpdate=true;
   }
-  return {setVisible,update,replay,setCount,importFiles,demoReady,reset:loadDemo,
+  return {atlas:tex,setVisible,update,replay,setCount,importFiles,demoReady,reset:loadDemo,
     setIntensity(v){uniforms.glow.value=clamp(Number(v),.15,2.2)},
     get count(){return active},get visible(){return visible},get loadedCount(){return loadedCount},
     get elapsed(){return Math.max(0,lastTime-start)},get settledCount(){return settled.reduce((a,b)=>a+b,0)},

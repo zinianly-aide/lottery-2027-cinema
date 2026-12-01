@@ -1,6 +1,7 @@
 import { createRamReference } from './ram-reference.js?v=cinema10';
 import { createRamDepthReference } from './ram-depth.js?v=cinema15';
-import { createRamSpray } from './ram-spray.js?v=cinema16';
+import { createRamSpray } from './ram-spray.js?v=cinema17';
+import { createPortraitMix } from './portrait-mix.js?v=cinema17';
 import { createVoxelCloud } from './voxel.js?v=cinema3';
 import { createParticleEffects } from './effects.js?v=cinema3';
 import { createRamVisual } from './ram-visual.js?v=cinema5';
@@ -16,9 +17,14 @@ const ramVisual=createRamVisual(THREE,scene,ramShape,{quality});
 const ramReference=createRamReference(THREE,scene,{quality,maxTextureSize:renderer.capabilities.maxTextureSize});
 const ramDepth=createRamDepthReference(THREE,scene,{quality});
 const ramSpray=createRamSpray(THREE,scene,{quality,maxTextureSize:renderer.capabilities.maxTextureSize,parent:ramDepth.group});
+const portraitMix=createPortraitMix(THREE,scene,{quality,atlas:ramSpray.atlas,getSourceCount:()=>ramSpray.loadedCount});
 const canvas=document.createElement('canvas');canvas.width=860;canvas.height=270;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.font='bold 235px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('2027',430,135);const pixels=ctx.getImageData(0,0,860,270).data,points=[];for(let y=0;y<270;y+=5)for(let x=0;x<860;x+=5)if(pixels[(y*860+x)*4+3]>60)points.push([(x-430)*.072,(135-y)*.072]);
-let mode='scatter',begin=0,dur=1850,autoShow=true,simClock=0,playbackRate=1,paused=false;const autoStages=[[2600,'text'],[8400,'sphere'],[14500,'ram'],[22000,'text']];let autoStage=0;function target(k,i){if(k==='ram'){const p=ramTargets[i];return new THREE.Vector3(p.x,p.y,p.z)}if(k==='text'){const p=points[Math.min(points.length-1,Math.floor((i+.5)*points.length/N))];return new THREE.Vector3(p[0]+(random(i,14)-.5)*.55,p[1]+(random(i,15)-.5)*.55,(random(i,16)-.5)*4)}if(k==='matrix'){const cols=Math.round(Math.sqrt(N*1.5)),rows=Math.ceil(N/cols);return new THREE.Vector3((i%cols-(cols-1)/2)*1.24,((rows-1)/2-Math.floor(i/cols))*1.16,Math.sin(i*.11)*3)}if(k==='scatter')return new THREE.Vector3((random(i,6)-.5)*78,(random(i,7)-.5)*43,(random(i,8)-.5)*42);const yy=1-2*(i+.5)/N,rad=Math.sqrt(1-yy*yy),theta=i*2.399963;return new THREE.Vector3(Math.cos(theta)*rad*23,yy*23,Math.sin(theta)*rad*23)}function morph(k){mode=k;mesh.visible=!['ramref','ramdepth','ramspray'].includes(k);rings.visible=!['ramref','ramdepth','ramspray'].includes(k);ramReference.setVisible(k==='ramref');ramDepth.setSilhouetteOnly(k==='ramspray');ramDepth.setVisible(k==='ramdepth'||k==='ramspray');ramSpray.setVisible(k==='ramspray',simClock/1000);for(let i=0;i<N;i++){starts[i].copy(positions[i]);targets[i].copy(target(k,i))}begin=simClock;gift.visible=k==='sphere';voxelCloud.setVisible(k==='scatter');ramVisual.setVisible(k==='ram');document.body.classList.toggle('ram-active',k==='ram');document.body.classList.toggle('photo-stage',['ramref','ramdepth','ramspray'].includes(k));document.body.classList.toggle('spray-active',k==='ramspray');for(const id of ['ramdepth','ramref','ramspray'])document.getElementById(id).setAttribute('aria-pressed',String(k===id));if(['ramref','ramdepth','ramspray'].includes(k))document.getElementById('speed-dock').open=false;if(k==='ram')effects.burst(effects.palette==='gold'?'gold':'neon');if(k==='text')effects.burst('galaxy');updateParticleColors()}function updateParticleColors(){const preset=effects.palette;for(let i=0;i<N;i++)mesh.setColorAt(i,mode==='ram'?new THREE.Color(ramShape.hexFor(ramTargets[i],i,preset)):new THREE.Color().setHSL((preset==='gold'?.1:preset==='neon'?.76:.52)+random(i,3)*(preset==='gold'?.15:preset==='neon'?.2:.23),.84,.55+random(i,4)*.18));mesh.instanceColor.needsUpdate=true;ramVisual.setPalette(preset);ramReference.setPalette(preset);ramDepth.setPalette(preset)}morph('scatter');
-const axis=new THREE.Vector3(0,1,0);function draw(t){requestAnimationFrame(draw);if(lastDraw&&t-lastDraw<frameInterval-1.5)return;const dt=lastDraw&&!paused?Math.min((t-lastDraw)/1000,.09)*playbackRate:0;lastDraw=t;if(LOW&&!document.getElementById('reveal-overlay').hidden){lastSample=t;fpsFrames=0;slowWindows=0;return;}simClock+=dt*1000;if(autoShow&&autoStage<autoStages.length&&simClock>=autoStages[autoStage][0]){morph(autoStages[autoStage][1]);autoStage++}const sec=simClock/1000,u=Math.max(0,Math.min(1,(simClock-begin)/dur)),e=1-(1-u)**3;if(mesh.visible)for(let i=0;i<N;i++){positions[i].lerpVectors(starts[i],targets[i],e);dummy.position.copy(positions[i]);if(mode==='sphere')dummy.position.applyAxisAngle(axis,sec*.14);dummy.rotation.set(Math.sin(sec*.5+i)*.25,sec*.16+i*.31,Math.cos(sec*.3+i)*.25);dummy.scale.setScalar(1+Math.sin(sec+i)*.08);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)}if(mesh.visible)mesh.instanceMatrix.needsUpdate=true;gift.rotation.y=sec*.38;gift.rotation.x=Math.sin(sec*.35)*.1;gift.position.y=Math.sin(sec)*.55;rings.rotation.z=sec*.055;starfield.rotation.z=sec*.008;voxelCloud.update(sec,dt);effects.update(sec,dt);ramVisual.update(sec);ramReference.update(sec,renderScale);ramDepth.update(sec,renderScale);ramSpray.update(sec);camera.position.z+=((mode==='scatter'?65:mode==='ramref'?61:mode==='ramdepth'?74:mode==='ramspray'?85:88)-camera.position.z)*(1-Math.exp(-dt*.95));if(qs.has('capture')&&mode==='ramref')camera.position.z=61;
+let mode='scatter',begin=0,dur=1850,autoShow=true,simClock=0,playbackRate=1,paused=false;const bound=(v,min,max)=>Math.min(max,Math.max(min,v));
+let stageWidth=bound(Number(qs.get('width')||1)||1,.65,1.5);
+const initialMix=bound(Number(qs.get('mix')||35)/100||0,0,1);
+portraitMix.setMix(initialMix);
+const autoStages=[[2600,'text'],[8400,'sphere'],[14500,'ram'],[22000,'text']];let autoStage=0;function target(k,i){if(k==='ram'){const p=ramTargets[i];return new THREE.Vector3(p.x,p.y,p.z)}if(k==='text'){const p=points[Math.min(points.length-1,Math.floor((i+.5)*points.length/N))];return new THREE.Vector3(p[0]+(random(i,14)-.5)*.55,p[1]+(random(i,15)-.5)*.55,(random(i,16)-.5)*4)}if(k==='matrix'){const cols=Math.round(Math.sqrt(N*1.5)),rows=Math.ceil(N/cols);return new THREE.Vector3((i%cols-(cols-1)/2)*1.24,((rows-1)/2-Math.floor(i/cols))*1.16,Math.sin(i*.11)*3)}if(k==='scatter')return new THREE.Vector3((random(i,6)-.5)*78,(random(i,7)-.5)*43,(random(i,8)-.5)*42);const yy=1-2*(i+.5)/N,rad=Math.sqrt(1-yy*yy),theta=i*2.399963;return new THREE.Vector3(Math.cos(theta)*rad*23,yy*23,Math.sin(theta)*rad*23)}function morph(k){mode=k;mesh.visible=!['ramref','ramdepth','ramspray'].includes(k);rings.visible=!['ramref','ramdepth','ramspray'].includes(k);ramReference.setVisible(k==='ramref');ramDepth.setSilhouetteOnly(k==='ramspray');ramDepth.setVisible(k==='ramdepth'||k==='ramspray');ramSpray.setVisible(k==='ramspray',simClock/1000);for(let i=0;i<N;i++){starts[i].copy(positions[i]);targets[i].copy(target(k,i))}portraitMix.setMode(k,targets);begin=simClock;gift.visible=k==='sphere';voxelCloud.setVisible(k==='scatter');ramVisual.setVisible(k==='ram');document.body.classList.toggle('ram-active',k==='ram');document.body.classList.toggle('photo-stage',['ramref','ramdepth','ramspray'].includes(k));document.body.classList.toggle('spray-active',k==='ramspray');for(const id of ['ramdepth','ramref','ramspray'])document.getElementById(id).setAttribute('aria-pressed',String(k===id));if(['ramref','ramdepth','ramspray'].includes(k))document.getElementById('speed-dock').open=false;if(k==='ram')effects.burst(effects.palette==='gold'?'gold':'neon');if(k==='text')effects.burst('galaxy');updateParticleColors()}function updateParticleColors(){const preset=effects.palette;for(let i=0;i<N;i++)mesh.setColorAt(i,mode==='ram'?new THREE.Color(ramShape.hexFor(ramTargets[i],i,preset)):new THREE.Color().setHSL((preset==='gold'?.1:preset==='neon'?.76:.52)+random(i,3)*(preset==='gold'?.15:preset==='neon'?.2:.23),.84,.55+random(i,4)*.18));mesh.instanceColor.needsUpdate=true;ramVisual.setPalette(preset);ramReference.setPalette(preset);ramDepth.setPalette(preset)}morph('scatter');
+const axis=new THREE.Vector3(0,1,0);function draw(t){requestAnimationFrame(draw);if(lastDraw&&t-lastDraw<frameInterval-1.5)return;const dt=lastDraw&&!paused?Math.min((t-lastDraw)/1000,.09)*playbackRate:0;lastDraw=t;if(LOW&&!document.getElementById('reveal-overlay').hidden){lastSample=t;fpsFrames=0;slowWindows=0;return;}simClock+=dt*1000;if(autoShow&&autoStage<autoStages.length&&simClock>=autoStages[autoStage][0]){morph(autoStages[autoStage][1]);autoStage++}const sec=simClock/1000,u=Math.max(0,Math.min(1,(simClock-begin)/dur)),e=1-(1-u)**3,stageSpread=['text','scatter','matrix','sphere'].includes(mode)?stageWidth:1;if(mesh.visible)for(let i=0;i<N;i++){positions[i].lerpVectors(starts[i],targets[i],e);dummy.position.copy(positions[i]);dummy.position.x*=stageSpread;if(mode==='sphere')dummy.position.applyAxisAngle(axis,sec*.14);dummy.rotation.set(Math.sin(sec*.5+i)*.25,sec*.16+i*.31,Math.cos(sec*.3+i)*.25);dummy.scale.setScalar(1+Math.sin(sec+i)*.08);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)}if(mesh.visible)mesh.instanceMatrix.needsUpdate=true;gift.rotation.y=sec*.38;gift.rotation.x=Math.sin(sec*.35)*.1;gift.position.y=Math.sin(sec)*.55;rings.rotation.z=sec*.055;starfield.rotation.z=sec*.008;voxelCloud.update(sec,dt);effects.update(sec,dt);ramVisual.update(sec);ramReference.update(sec,renderScale);ramDepth.update(sec,renderScale);ramSpray.update(sec);portraitMix.update(positions,stageWidth,sec,e);camera.position.z+=((mode==='scatter'?65:mode==='ramref'?61:mode==='ramdepth'?74:mode==='ramspray'?85:88)-camera.position.z)*(1-Math.exp(-dt*.95));if(qs.has('capture')&&mode==='ramref')camera.position.z=61;
 renderer.render(scene,camera);
 if(qs.has('capture')&&!window.__ramCaptureSent&&ramReference.ready&&t>6800&&mode==='ramref'){
  window.__ramCaptureSent=true;
@@ -50,10 +56,19 @@ let photoImportVersion=0;
 ramReference.photos.demoReady.then(result=>{if(photoImportVersion===0)photoStatus.textContent=result.demo?'12张演示照片 · 循环贴满曲面（非真实名单）':'演示照片加载失败，暂用小羊占位，可导入照片';});
 photoInput.addEventListener('change',async()=>{
  const version=++photoImportVersion;photoStatus.textContent='正在生成照片图集…';
- const spraySelected=mode==='ramspray';const result=spraySelected?await ramSpray.importFiles(photoInput.files):await ramReference.photos.importFiles(photoInput.files,(done,total)=>{if(version===photoImportVersion)photoStatus.textContent='照片处理 '+done+'/'+total;});
+ const selectedMode=mode,files=Array.from(photoInput.files);
+ const primary=await ramSpray.importFiles(files);
+ if(version!==photoImportVersion||primary.cancelled)return;
+ const result=selectedMode==='ramref'
+   ?await ramReference.photos.importFiles(files,(done,total)=>{if(version===photoImportVersion)photoStatus.textContent='照片处理 '+done+'/'+total;})
+   :primary;
  if(version!==photoImportVersion||result.cancelled)return;
  photoStatus.textContent=result.loaded?'已载入 '+result.loaded+' 张照片'+(result.failed?'，失败 '+result.failed+' 张':'')+(result.limited?'（最多2000张）':''):'没有可读取的图片，保留当前图集';
- photoInput.value='';autoShow=false;morph(spraySelected?'ramspray':'ramref');if(spraySelected)ramSpray.replay(simClock/1000);
+ photoInput.value='';
+ // Keep text/scatter on screen so width and portrait sliders are immediately observable.
+ if(selectedMode==='text'||selectedMode==='scatter')return;
+ autoShow=false;morph(selectedMode==='ramspray'?'ramspray':'ramref');
+ if(selectedMode==='ramspray')ramSpray.replay(simClock/1000);
 });
 const photoRange=document.getElementById('ram-photo-ratio'),photoValue=document.getElementById('ram-photo-value');
 function setPhotoCount(count){
@@ -66,7 +81,7 @@ function setPhotoCount(count){
 photoRange.addEventListener('input',e=>setPhotoCount(Number(e.target.value)*(ramReference.photos.maxCount||2000)));
 document.querySelectorAll('[data-photo-count]').forEach(b=>b.addEventListener('click',()=>setPhotoCount(Number(b.dataset.photoCount))));
 ramReference.photos.demoReady.then(()=>setPhotoCount(qs.has('photos')?Number(qs.get('photos')):1200));
-document.getElementById('ram-photo-reset').addEventListener('click',async()=>{const version=++photoImportVersion;photoStatus.textContent='正在恢复演示照片…';photoInput.value='';const result=await ramReference.photos.reset();if(version===photoImportVersion&&!result.cancelled)photoStatus.textContent=result.demo?'12张演示照片 · 循环贴满曲面（非真实名单）':'演示照片加载失败，可重新导入';});
+document.getElementById('ram-photo-reset').addEventListener('click',async()=>{const version=++photoImportVersion;photoStatus.textContent='正在恢复演示照片…';photoInput.value='';const [reference,spray]=await Promise.all([ramReference.photos.reset(),ramSpray.reset()]);if(version===photoImportVersion&&!reference.cancelled&&!spray.cancelled)photoStatus.textContent=reference.demo&&spray.loaded===12?'12张演示照片 · 适用于2027、散射和羊首（非真实名单）':'演示照片加载失败，可重新导入';});
 
 // The spray owns its own time axis but uses the virtual clock for pause and speed.
 const spraySlider=document.getElementById('spray-count');
@@ -76,6 +91,40 @@ spraySlider.max=String(quality==='low'?240:quality==='high'?1600:1200);
 syncSprayCount(qs.has('sprayCount')?Number(qs.get('sprayCount')):(quality==='low'?240:1200));
 spraySlider.addEventListener('input',()=>syncSprayCount(Number(spraySlider.value)));
 document.getElementById('spray-replay').addEventListener('click',()=>{autoShow=false;if(mode!=='ramspray')morph('ramspray');ramSpray.replay(simClock/1000);});
+// Live 3D spread and photo blend; the rectangular cards retain their aspect ratio.
+const widthRange=document.getElementById('stage-width');
+const widthValue=document.getElementById('stage-width-value');
+const mixRange=document.getElementById('portrait-mix');
+const mixValue=document.getElementById('portrait-mix-value');
+function updatePreviewURL(){
+ const url=new URL(location.href);
+ url.searchParams.set('mode',mode);
+ url.searchParams.set('width',stageWidth.toFixed(2));
+ url.searchParams.set('mix',String(Math.round(portraitMix.mix*100)));
+ history.replaceState(null,'',url);
+}
+function setStageWidth(value){
+ stageWidth=bound(Number(value)||1,.65,1.5);
+ widthRange.value=String(stageWidth);
+ widthValue.textContent=Math.round(stageWidth*100)+'%';
+ document.querySelectorAll('[data-stage-width]').forEach(b=>b.classList.toggle('active',Number(b.dataset.stageWidth)===stageWidth));
+ updatePreviewURL();
+}
+function setPortraitMix(value){
+ const mix=bound(Number(value)||0,0,100);
+ portraitMix.setMix(mix/100);
+ mixRange.value=String(mix);
+ mixValue.textContent=Math.round(mix)+'% · '+portraitMix.count+'张';
+ updatePreviewURL();
+}
+widthRange.addEventListener('input',()=>setStageWidth(widthRange.value));
+mixRange.addEventListener('input',()=>setPortraitMix(mixRange.value));
+document.querySelectorAll('[data-stage-width]').forEach(b=>b.addEventListener('click',()=>setStageWidth(b.dataset.stageWidth)));
+for(const [id,targetMode] of [['preview-2027','text'],['preview-scatter','scatter']]){
+ document.getElementById(id).addEventListener('click',()=>{autoShow=false;morph(targetMode);setPortraitMix(Number(mixRange.value));});
+}
+setStageWidth(stageWidth);
+setPortraitMix(initialMix*100);
 // Playback controls are separate from the lottery operator panel, so they remain accessible on projectors.
 const speedRange=document.querySelector('#speed-range');
 const speedValue=document.querySelector('#speed-value');
@@ -120,4 +169,4 @@ document.addEventListener('fullscreenchange',()=>{
 });
 syncSpeedUI();
 if(!mobile&&!['ramref','ramdepth','ramspray'].includes(qs.get('mode')))document.querySelector('#speed-dock').open=true;
-window.cinemaControls={get ramReferenceReady(){return ramReference.ready},get ramDepthReady(){return ramDepth.ready},setSpeed,morph,burst:(kind='gold')=>effects.burst(kind),get speed(){return playbackRate},get paused(){return paused}};
+window.cinemaControls={get ramReferenceReady(){return ramReference.ready},get ramDepthReady(){return ramDepth.ready},setSpeed,morph,setStageWidth,setPortraitMix,burst:(kind='gold')=>effects.burst(kind),get width(){return stageWidth},get avatarCount(){return portraitMix.count},get portraitMix(){return portraitMix.mix},get speed(){return playbackRate},get paused(){return paused}};
