@@ -32,6 +32,7 @@
       let mode=batch.mode;
       if(mode==='normal'&&batch.items.length===1&&lastPrize===batch.prize&&$('fast-followups').checked)mode='quick';
       note(batch.items.length>1?batch.items.length+' 位嘉宾同步揭晓中':'正在翻牌揭晓：'+batch.prize);
+      root.LotteryEnter?.onFlowStart?.();
       if(callbacks.onStart)callbacks.onStart(batch.items,batch.prize);
       reveal.play(batch.items,{
         mode,prize:batch.prize,
@@ -43,6 +44,7 @@
           busy=false;
           if(callbacks.onComplete)callbacks.onComplete(batch.items,batch.prize);
           pump();
+          root.LotteryEnter?.onFlowComplete?.();
         }
       });
     }
@@ -77,13 +79,14 @@
       $('wall').replaceChildren();
       note('名单已重置（仅清除本页模拟数据）');
       if(callbacks.onReset)callbacks.onReset();
+      root.LotteryEnter?.reset?.();
     }
     $('draw').addEventListener('click',()=>{
       const field=$('employee'),value=field.value.trim();
       if(enqueue(value))field.value='';
     });
     $('employee').addEventListener('keydown',event=>{
-      if(event.key==='Enter'){$('draw').click();}
+      if(event.key==='Enter'&&!event.repeat){event.preventDefault?.();$('draw').click();}
     });
     $('random').addEventListener('click',()=>random(1));
     $('draw5').addEventListener('click',()=>random(5));

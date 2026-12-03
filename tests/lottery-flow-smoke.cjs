@@ -16,7 +16,7 @@ const history=[],cancelled=[];
 const revealApi={id6:value=>{if(!/^[0-9]{1,6}$/.test(String(value))||+value<1||+value>2000)throw new Error('bad id');return String(+value).padStart(6,'0')},createController:()=>({play(items,opts){history.push({items,opts});},cancel(){cancelled.push(true);}})};
 const doc={getElementById:id=>{assert(elements[id],id);return elements[id];},createElement:()=>new Element('chip')};
 const callbacks=[];
-const root={LotteryReveal:revealApi};
+const keyboardHooks=[];const root={LotteryReveal:revealApi,LotteryEnter:{onFlowStart(){keyboardHooks.push('start')},onFlowComplete(){keyboardHooks.push('complete')},reset(){keyboardHooks.push('reset')}}};
 const sandbox={window:root,document:doc,Math,Number,Set,console};
 vm.runInNewContext(src,sandbox);
 const flow=root.LotteryFlow.create({onStart:(items)=>callbacks.push('start'+items.length),onReveal:()=>callbacks.push('reveal'),onComplete:()=>callbacks.push('complete')});
@@ -52,4 +52,5 @@ assert.equal(flow,rerender,'fallback and WebGL clients must share a single queue
 assert.equal(root.__activeLotteryFlow,flow);
 assert.equal(callbacks.filter(c=>c==='start1').length,2);
 assert(cancelled.length>=1);
+assert(keyboardHooks.includes('start')&&keyboardHooks.includes('complete')&&keyboardHooks.includes('reset'),'keyboard mode should receive lottery lifecycle events');
 console.log('PASS: 6-digit normalization, duplicate prevention, serial queue, quick follow-ups, reset cancellation, 5 winners, singleton');

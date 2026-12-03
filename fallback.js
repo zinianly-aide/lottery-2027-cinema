@@ -39,7 +39,7 @@ fullscreen?.addEventListener('click',async()=>{
  }catch(e){fullscreen.textContent='请使用浏览器全屏';}
 },{signal:fallbackEvents.signal});
 document.addEventListener('fullscreenchange',()=>{
- if(fullscreen)fullscreen.textContent=document.fullscreenElement?'⤢ 退出全屏':'⛶ 全屏播放';
+ if(fullscreen)fullscreen.textContent=document.fullscreenElement?'⤢ 退出全屏':'⛶ 全屏播放';if(document.fullscreenElement&&document.activeElement===fullscreen)fullscreen.blur();
 },{signal:fallbackEvents.signal});
 sync();
 },4000)

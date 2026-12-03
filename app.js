@@ -165,7 +165,7 @@ fullscreenButton?.addEventListener('click',async()=>{
  }catch(err){fullscreenButton.textContent='请使用浏览器全屏';}
 });
 document.addEventListener('fullscreenchange',()=>{
- if(fullscreenButton)fullscreenButton.textContent=document.fullscreenElement?'⤢ 退出全屏':'⛶ 全屏播放';
+ if(fullscreenButton)fullscreenButton.textContent=document.fullscreenElement?'⤢ 退出全屏':'⛶ 全屏播放';if(document.fullscreenElement&&document.activeElement===fullscreenButton)fullscreenButton.blur();
 });
 syncSpeedUI();
 if(!mobile&&!['ramref','ramdepth','ramspray'].includes(qs.get('mode')))document.querySelector('#speed-dock').open=true;

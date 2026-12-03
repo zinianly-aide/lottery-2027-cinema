@@ -69,3 +69,26 @@ body.spray-active .speed-dock:not([open]){max-height:58px}
 .speed-dock #stage-width,.speed-dock #portrait-mix{accent-color:#73dcff;touch-action:pan-x}
 .speed-dock #portrait-mix-value{color:#d0acff}
 @media(max-height:680px){.speed-dock .dock-body{max-height:calc(100dvh - 100px);overflow-y:auto}}
+
+/* Keyboard / Bluetooth remote two-stage draw state. */
+.enter-draw-status{position:fixed;left:50%;bottom:37px;transform:translateX(-50%);
+ padding:6px 16px;border:1px solid #478cb9;border-radius:999px;background:#061c3ddc;
+ color:#b8e8ff;font:600 12px system-ui,'PingFang SC',sans-serif;z-index:28;
+ white-space:nowrap;pointer-events:none}
+.enter-draw-indicator{position:fixed;z-index:24;left:50%;top:56%;transform:translate(-50%,-50%);
+ width:min(560px,75vw);text-align:center;pointer-events:none;padding:24px 20px;
+ border:1px solid #48cbff99;border-radius:25px;background:#04172ac7;
+ box-shadow:0 0 60px #04b6f04d,inset 0 0 36px #5c27ca33;color:#e5fbff}
+.enter-draw-indicator[hidden]{display:none!important}
+.enter-draw-kicker{font-size:12px;letter-spacing:4px;color:#5ce3ff}
+.enter-rolling-id{font:800 clamp(34px,6vw,78px) ui-monospace,monospace;letter-spacing:.13em;
+ margin:13px 0;text-shadow:0 0 18px #17bdff,0 0 38px #9d50ff}
+.enter-draw-hint{font:600 15px system-ui,'PingFang SC',sans-serif;color:#e1c7ff}
+@media(max-width:700px){.enter-draw-indicator{width:65vw;padding:12px 16px;top:51%}
+ .enter-draw-hint{font-size:12px}.enter-draw-status{bottom:70px;font-size:11px}}
+
+.control .enter-draw-row{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.control #enter-draw-button{background:linear-gradient(110deg,#005777,#6040a0);border-color:#7ce7ff;min-width:130px;font-weight:700}
+.control #enter-draw-button:disabled{opacity:.55;cursor:not-allowed}
+.control .enter-draw-row small{font-size:11px;color:#90ceee}
+body.reveal-running .enter-draw-status{display:none}
