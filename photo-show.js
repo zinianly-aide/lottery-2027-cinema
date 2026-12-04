@@ -32,7 +32,7 @@ export function createAutoPhotoShow(T,scene,{quality='medium',atlas,getSourceCou
  if(!atlas)throw Error('Photo show requires the shared portrait texture atlas');
  const capacity=quality==='low'?110:quality==='high'?260:190;
  // Actual 3D cubes, not billboards. +Z face carries a portrait, other faces glow.
- const cubeDepth=.24;
+ const cubeDepth=.20;
  const geometry=new T.BoxGeometry(1,1,cubeDepth);
  const ids=new Float32Array(capacity);
  const opacities=new Float32Array(capacity);
@@ -87,7 +87,7 @@ export function createAutoPhotoShow(T,scene,{quality='medium',atlas,getSourceCou
      // Clear just a small pocket around the chosen photo cube so the original
      // particles form a 3D frame, rather than cover the portrait face.
      const anchors=selectedIndices.map(i=>sphereAnchor(i,total));
-     const distSq=(photoSize*.55/radius)**2;
+     const distSq=(photoSize*.48/radius)**2;
      for(let i=0;i<total;i++){
        const p=sphereAnchor(i,total);
        if(anchors.some(a=>(p.x-a.x)**2+(p.y-a.y)**2+(p.z-a.z)**2<distSq))suppressed[i]=1;
@@ -95,14 +95,14 @@ export function createAutoPhotoShow(T,scene,{quality='medium',atlas,getSourceCou
    }
  }
  function isPhotoCube(i){return mode!==''&&suppressed[i]===1;}
- let mode='',count=quality==='low'?50:quality==='high'?130:90;
- let radius=22,rotationSpeed=.15,scatterSpeed=6.2,photoSize=4.4;
+ let mode='',count=quality==='low'?45:quality==='high'?95:55;
+ let radius=27,rotationSpeed=.10,scatterSpeed=6.2,photoSize=5.0;
  function setCount(v){count=Math.round(clamp(Number(v)||0,20,capacity));mesh.count=mode?count:0;buildIndex();return count;}
- function setRadius(v){radius=clamp(Number(v)||22,14,32);if(mode==='sphere')buildIndex();return radius;}
+ function setRadius(v){radius=clamp(Number(v)||27,14,32);if(mode==='sphere')buildIndex();return radius;}
  function setSphereOffset(x){sphereOffset=Number.isFinite(Number(x))?Number(x):0;return sphereOffset;}
- function setRotationSpeed(v){rotationSpeed=clamp(Number(v)||.15,.03,.45);return rotationSpeed;}
+ function setRotationSpeed(v){rotationSpeed=clamp(Number(v)||.10,.03,.45);return rotationSpeed;}
  function setScatterSpeed(v){scatterSpeed=clamp(Number(v)||6.2,2,14);return scatterSpeed;}
- function setPhotoSize(v){photoSize=clamp(Number(v)||4,2.4,5.8);if(mode==='sphere')buildIndex();return photoSize;}
+ function setPhotoSize(v){photoSize=clamp(Number(v)||5,2.4,5.8);if(mode==='sphere')buildIndex();return photoSize;}
  function setMode(value,baseParticleCount=0){
   mode=['sphere','scatter'].includes(value)?value:'';
   particleCount=Math.max(0,Math.floor(baseParticleCount)||0);
@@ -117,7 +117,7 @@ export function createAutoPhotoShow(T,scene,{quality='medium',atlas,getSourceCou
   const phase=Math.min(1,ms/1400),appear=smooth(phase);
   const angle=seconds*rotationSpeed,ca=Math.cos(angle),sa=Math.sin(angle);
   const tilt=.13*Math.sin(seconds*.19),cy=Math.cos(tilt),sy=Math.sin(tilt);
-  // Cards always face the audience; their positions rotate in genuine 3D.
+  // Sphere cards follow the curved shell; scatter cards still face the audience.
   for(let i=0;i<count;i++){
    let x,y,z,opacity=1,scale=1;
    const sourceIndex=selectedIndices[i]??i;
@@ -137,16 +137,18 @@ export function createAutoPhotoShow(T,scene,{quality='medium',atlas,getSourceCou
     opacity=v.alpha*appear;scale=v.scale*appear;
    }
    if(mode==='sphere'){
-     // Sphere is the 0 in F10. Orient the portrait front to the local curved
-     // shell, with only a mild camera bias to keep faces readable.
+     // Orient every +Z portrait face along the curved sphere's local outward
+     // normal. Keep the natural angled sides and the far hemisphere, instead of
+     // billboarding faces toward the audience.
      sphereNormal.set(x/Math.max(.5,width),y,z).normalize();
      surfaceQuat.setFromUnitVectors(faceNormal,sphereNormal);
      dummy.quaternion.copy(surfaceQuat);
-     if(camera)dummy.quaternion.slerp(camera.quaternion,.18);
-     dummy.rotateZ(.04*Math.sin(seconds*.26+i*.87));
+     dummy.rotateZ(.065*Math.sin(i*.87+seconds*.13));
+     dummy.rotateX(.026*Math.sin(i*.59+seconds*.11));
      dummy.position.set(x*width+sphereOffset,y,z);
-     // Place the front face on the surface, rather than floating outside it.
-     dummy.position.addScaledVector(sphereNormal,-cubeDepth*photoSize*scale*.5);
+     // Embed a little deeper than half the physical thickness; do not make
+     // cards float as a separate visible layer above the particle shell.
+     dummy.position.addScaledVector(sphereNormal,-cubeDepth*photoSize*scale*.58);
    }else{
      dummy.position.set(x*width,y,z);
      if(camera)dummy.quaternion.copy(camera.quaternion);
