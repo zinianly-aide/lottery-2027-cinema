@@ -32,7 +32,8 @@ export function createAutoPhotoShow(T,scene,{quality='medium',atlas,getSourceCou
  if(!atlas)throw Error('Photo show requires the shared portrait texture atlas');
  const capacity=quality==='low'?110:quality==='high'?260:190;
  // Actual 3D cubes, not billboards. +Z face carries a portrait, other faces glow.
- const geometry=new T.BoxGeometry(1,1,.32);
+ const cubeDepth=.24;
+ const geometry=new T.BoxGeometry(1,1,cubeDepth);
  const ids=new Float32Array(capacity);
  const opacities=new Float32Array(capacity);
  for(let i=0;i<capacity;i++){ids[i]=i*13+Math.floor(i/12)*5;opacities[i]=1;}
@@ -72,7 +73,9 @@ export function createAutoPhotoShow(T,scene,{quality='medium',atlas,getSourceCou
  const mesh=new T.InstancedMesh(geometry,material,capacity);
  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.frustumCulled=false;
  mesh.count=0;mesh.visible=false;mesh.renderOrder=18;scene.add(mesh);
- const dummy=new T.Object3D();let suppressed=new Uint8Array(0);
+ const dummy=new T.Object3D(),faceNormal=new T.Vector3(0,0,1),sphereNormal=new T.Vector3();
+ const surfaceQuat=new T.Quaternion();let sphereOffset=0;
+ let suppressed=new Uint8Array(0);
  let particleCount=0,selectedIndices=[];
  function buildIndex(){
    const total=particleCount||count;
@@ -96,6 +99,7 @@ export function createAutoPhotoShow(T,scene,{quality='medium',atlas,getSourceCou
  let radius=22,rotationSpeed=.15,scatterSpeed=6.2,photoSize=4.4;
  function setCount(v){count=Math.round(clamp(Number(v)||0,20,capacity));mesh.count=mode?count:0;buildIndex();return count;}
  function setRadius(v){radius=clamp(Number(v)||22,14,32);if(mode==='sphere')buildIndex();return radius;}
+ function setSphereOffset(x){sphereOffset=Number.isFinite(Number(x))?Number(x):0;return sphereOffset;}
  function setRotationSpeed(v){rotationSpeed=clamp(Number(v)||.15,.03,.45);return rotationSpeed;}
  function setScatterSpeed(v){scatterSpeed=clamp(Number(v)||6.2,2,14);return scatterSpeed;}
  function setPhotoSize(v){photoSize=clamp(Number(v)||4,2.4,5.8);if(mode==='sphere')buildIndex();return photoSize;}
@@ -132,21 +136,34 @@ export function createAutoPhotoShow(T,scene,{quality='medium',atlas,getSourceCou
     x=source?.x??v.x;y=source?.y??v.y;z=source?.z??v.z;
     opacity=v.alpha*appear;scale=v.scale*appear;
    }
-   dummy.position.set(x*width,y,z);
-   if(camera)dummy.quaternion.copy(camera.quaternion);
-   else dummy.quaternion.identity();
-   dummy.rotateY(.14*Math.sin(seconds*.31+i*.89));
-   dummy.rotateX(.065*Math.sin(seconds*.27+i*.4));
-   dummy.rotateZ(.075*Math.sin(seconds*.26+i*.87));
+   if(mode==='sphere'){
+     // Sphere is the 0 in F10. Orient the portrait front to the local curved
+     // shell, with only a mild camera bias to keep faces readable.
+     sphereNormal.set(x/Math.max(.5,width),y,z).normalize();
+     surfaceQuat.setFromUnitVectors(faceNormal,sphereNormal);
+     dummy.quaternion.copy(surfaceQuat);
+     if(camera)dummy.quaternion.slerp(camera.quaternion,.18);
+     dummy.rotateZ(.04*Math.sin(seconds*.26+i*.87));
+     dummy.position.set(x*width+sphereOffset,y,z);
+     // Place the front face on the surface, rather than floating outside it.
+     dummy.position.addScaledVector(sphereNormal,-cubeDepth*photoSize*scale*.5);
+   }else{
+     dummy.position.set(x*width,y,z);
+     if(camera)dummy.quaternion.copy(camera.quaternion);
+     else dummy.quaternion.identity();
+     dummy.rotateY(.14*Math.sin(seconds*.31+i*.89));
+     dummy.rotateX(.065*Math.sin(seconds*.27+i*.4));
+     dummy.rotateZ(.075*Math.sin(seconds*.26+i*.87));
+   }
    dummy.scale.setScalar(photoSize*scale);
    dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
    opacities[i]=opacity;
   }
   mesh.instanceMatrix.needsUpdate=true;opacityAttribute.needsUpdate=true;
  }
- return {setMode,setCount,setRadius,setRotationSpeed,setScatterSpeed,setPhotoSize,update,isPhotoCube,
+ return {setMode,setCount,setRadius,setSphereOffset,setRotationSpeed,setScatterSpeed,setPhotoSize,update,isPhotoCube,
   get mode(){return mode},get count(){return count},get radius(){return radius},
   get rotationSpeed(){return rotationSpeed},get scatterSpeed(){return scatterSpeed},
-  get photoSize(){return photoSize},get photoCubeIndices(){return selectedIndices.slice()},get mesh(){return mesh},
+  get photoSize(){return photoSize},get sphereOffset(){return sphereOffset},get photoCubeIndices(){return selectedIndices.slice()},get mesh(){return mesh},
   dispose(){mesh.geometry.dispose();mesh.material.dispose();scene.remove(mesh);}};
 }

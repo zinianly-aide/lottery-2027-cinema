@@ -1,6 +1,6 @@
 (function(){
 setTimeout(function(){if(window.__cinemaReady||document.querySelector('#screen canvas'))return;
-for(const id of ['show-photo-count','show-ball-radius','show-spin-speed','show-scatter-speed','show-photo-size','photo-show-restart','photo-show-preview-sphere']){const el=document.getElementById(id);if(el)el.disabled=true;}
+for(const id of ['show-photo-count','show-ball-radius','show-spin-speed','show-scatter-speed','show-photo-size','photo-show-restart','photo-show-preview-sphere','f10-toggle']){const el=document.getElementById(id);if(el)el.disabled=true;}
 const showHint=document.getElementById('photo-show-stage');if(showHint)showHint.textContent='当前兼容模式为 2D，照片动画与循环播放需要 WebGL 支持';
 document.getElementById('ram-photo-files').disabled=true;document.getElementById('ram-photo-ratio').disabled=true;document.getElementById('ram-photo-reset').disabled=true;document.getElementById('ram-photo-status').textContent='兼容模式使用普通轮廓粒子，照片模式需要 WebGL';
 const fallbackEvents=new AbortController();window.__stopFallback=()=>fallbackEvents.abort();var c=document.createElement('canvas'),ctx=c.getContext('2d');document.querySelector('#screen').appendChild(c);c.style.cssText='width:100%;height:100%;display:block';var w=0,h=0,mode='scatter',stars=[],winners=0,elapsed=0,rate=1,paused=false,intensity=1,burstAt=-20;

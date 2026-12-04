@@ -33,14 +33,21 @@ const from=n=>pathToFileURL(path.resolve(__dirname,'..',n)).href;
  const p=points[ids[k]],a=step/1000*photo.rotationSpeed,ca=Math.cos(a),sa=Math.sin(a);
  const ax=p.x*ca+p.z*sa,az=p.z*ca-p.x*sa;
  const tilt=.13*Math.sin(step/1000*.19),cy=Math.cos(tilt),sy=Math.sin(tilt);
- assert(Math.abs(position.x-(24/23)*ax*width)<.0001,'face shares base particle X/Y rotation and stage width');
- assert(Math.abs(position.y-(24/23)*(p.y*cy-az*sy))<.0001);
- assert(Math.abs(position.z-(24/23)*(p.y*sy+az*cy))<.0001);
+ const sx=(24/23)*ax,surfY=(24/23)*(p.y*cy-az*sy),surfZ=(24/23)*(p.y*sy+az*cy);
+ const surface=new T.Vector3(sx*width,surfY,surfZ),normal=new T.Vector3(sx/width,surfY,surfZ).normalize();
+ const inset=photo.mesh.geometry.parameters.depth*scale.x*.5;
+ const expected=surface.clone().addScaledVector(normal,-inset);
+ assert(position.distanceTo(expected)<.0001,'photo cube front is seated on curved sphere shell, not floating');
  assert(Math.abs(scale.x-scale.y)<.0001,'portrait front remains square');
  assert(scale.z>0,'portrait cube keeps depth');
- // Square front faces remain near camera-facing with modest visible side thickness.
  const facing=new T.Vector3(0,0,1).applyQuaternion(quaternion);
- assert(facing.z>.95,'portrait face should primarily point to the audience');
+ assert(facing.dot(normal)>.7,'front should follow sphere surface normal with slight camera bias');
+ photo.setSphereOffset(19);
+ photo.update(step,width,points);
+ mesh.getMatrixAt(k,matrix);matrix.decompose(position,quaternion,scale);
+ assert(Math.abs(position.x-(expected.x+19))<.0001,'photo sphere offset must match the 3D particle group');
+ assert(Math.abs(position.y-expected.y)<.0001,'shift must not change vertical alignment');
+ photo.setSphereOffset(0);
  photo.setMode('scatter',N);photo.setScatterSpeed(6.2);photo.setCount(90);
  const t=4000,source=Array.from({length:N},(_,i)=>{
   const q=scatterAnchor(i,N,t,6.2);return new T.Vector3(q.x,q.y,q.z);
