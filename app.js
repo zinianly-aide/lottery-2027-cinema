@@ -3,6 +3,7 @@ import { createRamDepthReference } from './ram-depth.js?v=cinema15';
 import { createRamSpray } from './ram-spray.js?v=cinema17';
 import { createPortraitMix } from './portrait-mix.js?v=cinema17';
 import { createMatrixPhotoCubes } from './matrix-photo-cubes.js?v=cinema19';
+import { getShowPhase, createAutoPhotoShow } from './photo-show.js?v=cinema20';
 import { createVoxelCloud } from './voxel.js?v=cinema3';
 import { createParticleEffects } from './effects.js?v=cinema3';
 import { createRamVisual } from './ram-visual.js?v=cinema5';
@@ -20,13 +21,26 @@ const ramDepth=createRamDepthReference(THREE,scene,{quality});
 const ramSpray=createRamSpray(THREE,scene,{quality,maxTextureSize:renderer.capabilities.maxTextureSize,parent:ramDepth.group});
 const portraitMix=createPortraitMix(THREE,scene,{quality,atlas:ramSpray.atlas,getSourceCount:()=>ramSpray.loadedCount});
 const matrixPhotoCubes=createMatrixPhotoCubes(THREE,scene,{quality,atlas:ramSpray.atlas,getSourceCount:()=>ramSpray.loadedCount});
+const photoShow=createAutoPhotoShow(THREE,scene,{quality,atlas:ramSpray.atlas,getSourceCount:()=>ramSpray.loadedCount,camera});
 const canvas=document.createElement('canvas');canvas.width=860;canvas.height=270;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.font='bold 235px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('2027',430,135);const pixels=ctx.getImageData(0,0,860,270).data,points=[];for(let y=0;y<270;y+=5)for(let x=0;x<860;x+=5)if(pixels[(y*860+x)*4+3]>60)points.push([(x-430)*.072,(135-y)*.072]);
-let mode='scatter',begin=0,dur=1850,autoShow=true,simClock=0,playbackRate=1,paused=false;const bound=(v,min,max)=>Math.min(max,Math.max(min,v));
+let mode='scatter',begin=0,dur=1850,autoShow=qs.get('autoplay')==='1'||(!qs.get('mode')&&qs.get('autoplay')!=='0'),simClock=0,playbackRate=1,paused=false;const bound=(v,min,max)=>Math.min(max,Math.max(min,v));
 let stageWidth=bound(Number(qs.get('width')||1)||1,.65,1.5);
 const initialMix=bound(Number(qs.get('mix')||35)/100||0,0,1);
 portraitMix.setMix(initialMix);
-const autoStages=[[2600,'text'],[8400,'sphere'],[14500,'ram'],[22000,'text']];let autoStage=0;function target(k,i){if(k==='ram'){const p=ramTargets[i];return new THREE.Vector3(p.x,p.y,p.z)}if(k==='text'){const p=points[Math.min(points.length-1,Math.floor((i+.5)*points.length/N))];return new THREE.Vector3(p[0]+(random(i,14)-.5)*.55,p[1]+(random(i,15)-.5)*.55,(random(i,16)-.5)*4)}if(k==='matrix'){const cols=Math.round(Math.sqrt(N*1.5)),rows=Math.ceil(N/cols);return new THREE.Vector3((i%cols-(cols-1)/2)*1.24,((rows-1)/2-Math.floor(i/cols))*1.16,Math.sin(i*.11)*3)}if(k==='scatter')return new THREE.Vector3((random(i,6)-.5)*78,(random(i,7)-.5)*43,(random(i,8)-.5)*42);const yy=1-2*(i+.5)/N,rad=Math.sqrt(1-yy*yy),theta=i*2.399963;return new THREE.Vector3(Math.cos(theta)*rad*23,yy*23,Math.sin(theta)*rad*23)}function morph(k){mode=k;mesh.visible=!['ramref','ramdepth','ramspray'].includes(k);rings.visible=!['ramref','ramdepth','ramspray'].includes(k);ramReference.setVisible(k==='ramref');ramDepth.setSilhouetteOnly(k==='ramspray');ramDepth.setVisible(k==='ramdepth'||k==='ramspray');ramSpray.setVisible(k==='ramspray',simClock/1000);for(let i=0;i<N;i++){starts[i].copy(positions[i]);targets[i].copy(target(k,i))}portraitMix.setMode(k,targets);matrixPhotoCubes.setMode(k,targets);begin=simClock;const densityInfo=document.getElementById('portrait-mix-value');if(densityInfo)densityInfo.textContent=Math.round(portraitMix.mix*100)+'% · '+(k==='matrix'?matrixPhotoCubes.count:portraitMix.count)+'张';gift.visible=k==='sphere';voxelCloud.setVisible(k==='scatter');ramVisual.setVisible(k==='ram');document.body.classList.toggle('ram-active',k==='ram');document.body.classList.toggle('photo-stage',['ramref','ramdepth','ramspray'].includes(k));document.body.classList.toggle('spray-active',k==='ramspray');for(const id of ['ramdepth','ramref','ramspray'])document.getElementById(id).setAttribute('aria-pressed',String(k===id));if(['ramref','ramdepth','ramspray'].includes(k))document.getElementById('speed-dock').open=false;if(k==='ram')effects.burst(effects.palette==='gold'?'gold':'neon');if(k==='text')effects.burst('galaxy');updateParticleColors()}function updateParticleColors(){const preset=effects.palette;for(let i=0;i<N;i++)mesh.setColorAt(i,mode==='ram'?new THREE.Color(ramShape.hexFor(ramTargets[i],i,preset)):new THREE.Color().setHSL((preset==='gold'?.1:preset==='neon'?.76:.52)+random(i,3)*(preset==='gold'?.15:preset==='neon'?.2:.23),.84,.55+random(i,4)*.18));mesh.instanceColor.needsUpdate=true;ramVisual.setPalette(preset);ramReference.setPalette(preset);ramDepth.setPalette(preset)}morph('scatter');
-const axis=new THREE.Vector3(0,1,0);function draw(t){requestAnimationFrame(draw);if(lastDraw&&t-lastDraw<frameInterval-1.5)return;const dt=lastDraw&&!paused?Math.min((t-lastDraw)/1000,.09)*playbackRate:0;lastDraw=t;if(LOW&&!document.getElementById('reveal-overlay').hidden){lastSample=t;fpsFrames=0;slowWindows=0;return;}simClock+=dt*1000;if(autoShow&&autoStage<autoStages.length&&simClock>=autoStages[autoStage][0]){morph(autoStages[autoStage][1]);autoStage++}const sec=simClock/1000,u=Math.max(0,Math.min(1,(simClock-begin)/dur)),e=1-(1-u)**3,stageSpread=['text','scatter','matrix','sphere'].includes(mode)?stageWidth:1;if(mesh.visible)for(let i=0;i<N;i++){positions[i].lerpVectors(starts[i],targets[i],e);dummy.position.copy(positions[i]);dummy.position.x*=stageSpread;if(mode==='sphere')dummy.position.applyAxisAngle(axis,sec*.14);dummy.rotation.set(Math.sin(sec*.5+i)*.25,sec*.16+i*.31,Math.cos(sec*.3+i)*.25);dummy.scale.setScalar((1+Math.sin(sec+i)*.08)*(mode==='matrix'&&matrixPhotoCubes.isPhotoCube(i)?Math.max(.015,1-e*1.25):1));dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)}if(mesh.visible)mesh.instanceMatrix.needsUpdate=true;gift.rotation.y=sec*.38;gift.rotation.x=Math.sin(sec*.35)*.1;gift.position.y=Math.sin(sec)*.55;rings.rotation.z=sec*.055;starfield.rotation.z=sec*.008;voxelCloud.update(sec,dt);effects.update(sec,dt);ramVisual.update(sec);ramReference.update(sec,renderScale);ramDepth.update(sec,renderScale);ramSpray.update(sec);portraitMix.update(positions,stageWidth,sec,e);matrixPhotoCubes.update(positions,stageSpread,sec,e);camera.position.z+=((mode==='scatter'?65:mode==='ramref'?61:mode==='ramdepth'?74:mode==='ramspray'?85:88)-camera.position.z)*(1-Math.exp(-dt*.95));if(qs.has('capture')&&mode==='ramref')camera.position.z=61;
+if(autoShow)simClock=Math.min(86400000,Math.max(0,Number(qs.get('start')||0)*1000||0));
+let autoStage=autoShow?getShowPhase(simClock).index:0;function target(k,i){if(k==='ram'){const p=ramTargets[i];return new THREE.Vector3(p.x,p.y,p.z)}if(k==='text'){const p=points[Math.min(points.length-1,Math.floor((i+.5)*points.length/N))];return new THREE.Vector3(p[0]+(random(i,14)-.5)*.55,p[1]+(random(i,15)-.5)*.55,(random(i,16)-.5)*4)}if(k==='matrix'){const cols=Math.round(Math.sqrt(N*1.5)),rows=Math.ceil(N/cols);return new THREE.Vector3((i%cols-(cols-1)/2)*1.24,((rows-1)/2-Math.floor(i/cols))*1.16,Math.sin(i*.11)*3)}if(k==='scatter')return new THREE.Vector3((random(i,6)-.5)*78,(random(i,7)-.5)*43,(random(i,8)-.5)*42);const yy=1-2*(i+.5)/N,rad=Math.sqrt(1-yy*yy),theta=i*2.399963;return new THREE.Vector3(Math.cos(theta)*rad*23,yy*23,Math.sin(theta)*rad*23)}function morph(k){mode=k;mesh.visible=!['ramref','ramdepth','ramspray'].includes(k)&&!(autoShow&&k==='scatter');rings.visible=!['ramref','ramdepth','ramspray'].includes(k)&&!(autoShow&&k==='scatter');ramReference.setVisible(k==='ramref');ramDepth.setSilhouetteOnly(k==='ramspray');ramDepth.setVisible(k==='ramdepth'||k==='ramspray');ramSpray.setVisible(k==='ramspray',simClock/1000);for(let i=0;i<N;i++){starts[i].copy(positions[i]);targets[i].copy(target(k,i))}portraitMix.setMode(autoShow&&['text','scatter','sphere'].includes(k)?'none':k,targets);
+ matrixPhotoCubes.setMode(k,targets,{showText:autoShow&&k==='text',textLimit:photoShow.count});
+ if(autoShow&&k==='text')matrixPhotoCubes.setMix(1);
+ else matrixPhotoCubes.setMix(Number(document.getElementById('portrait-mix').value)/100);
+ photoShow.setMode(autoShow?k:'');
+ begin=simClock;const densityInfo=document.getElementById('portrait-mix-value');if(densityInfo)densityInfo.textContent=Math.round(portraitMix.mix*100)+'% · '+(k==='matrix'?matrixPhotoCubes.count:portraitMix.count)+'张';gift.visible=k==='sphere'&&!autoShow;voxelCloud.setVisible(k==='scatter'&&!autoShow);ramVisual.setVisible(k==='ram');document.body.classList.toggle('ram-active',k==='ram');document.body.classList.toggle('photo-stage',['ramref','ramdepth','ramspray'].includes(k));document.body.classList.toggle('spray-active',k==='ramspray');for(const id of ['ramdepth','ramref','ramspray'])document.getElementById(id).setAttribute('aria-pressed',String(k===id));if(['ramref','ramdepth','ramspray'].includes(k))document.getElementById('speed-dock').open=false;if(k==='ram')effects.burst(effects.palette==='gold'?'gold':'neon');if(k==='text')effects.burst('galaxy');updateParticleColors()}function updateParticleColors(){const preset=effects.palette;for(let i=0;i<N;i++)mesh.setColorAt(i,mode==='ram'?new THREE.Color(ramShape.hexFor(ramTargets[i],i,preset)):new THREE.Color().setHSL((preset==='gold'?.1:preset==='neon'?.76:.52)+random(i,3)*(preset==='gold'?.15:preset==='neon'?.2:.23),.84,.55+random(i,4)*.18));mesh.instanceColor.needsUpdate=true;ramVisual.setPalette(preset);ramReference.setPalette(preset);ramDepth.setPalette(preset)}morph(autoShow?getShowPhase(simClock).mode:'scatter');
+const axis=new THREE.Vector3(0,1,0);function draw(t){requestAnimationFrame(draw);if(lastDraw&&t-lastDraw<frameInterval-1.5)return;const dt=lastDraw&&!paused?Math.min((t-lastDraw)/1000,.09)*playbackRate:0;lastDraw=t;if(LOW&&!document.getElementById('reveal-overlay').hidden){lastSample=t;fpsFrames=0;slowWindows=0;return;}simClock+=dt*1000;const showPhase=autoShow?getShowPhase(simClock):null;if(showPhase&&showPhase.index!==autoStage){autoStage=showPhase.index;morph(showPhase.mode)}const sec=simClock/1000,u=Math.max(0,Math.min(1,(simClock-begin)/dur)),e=1-(1-u)**3,stageSpread=['text','scatter','matrix','sphere'].includes(mode)?stageWidth:1;if(mesh.visible)for(let i=0;i<N;i++){positions[i].lerpVectors(starts[i],targets[i],e);dummy.position.copy(positions[i]);dummy.position.x*=stageSpread;if(mode==='sphere')dummy.position.applyAxisAngle(axis,autoShow?(showPhase.elapsed/1000)*photoShow.rotationSpeed:sec*.14);dummy.rotation.set(Math.sin(sec*.5+i)*.25,sec*.16+i*.31,Math.cos(sec*.3+i)*.25);const selectedPhoto=matrixPhotoCubes.isPhotoCube(i);
+ const alphaPhoto=showPhase&&mode==='text'?showPhase.textFade:1;
+ const baseScale=mode==='sphere'&&autoShow?.22:mode==='matrix'&&selectedPhoto?Math.max(.015,1-e*1.25):mode==='text'&&autoShow&&selectedPhoto?Math.max(.015,1-e*alphaPhoto):1;
+ dummy.scale.setScalar((1+Math.sin(sec+i)*.08)*baseScale);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)}if(mesh.visible)mesh.instanceMatrix.needsUpdate=true;gift.rotation.y=sec*.38;gift.rotation.x=Math.sin(sec*.35)*.1;gift.position.y=Math.sin(sec)*.55;rings.rotation.z=sec*.055;starfield.rotation.z=sec*.008;voxelCloud.update(sec,dt);effects.update(sec,dt);ramVisual.update(sec);ramReference.update(sec,renderScale);ramDepth.update(sec,renderScale);ramSpray.update(sec);portraitMix.update(positions,stageWidth,sec,e);
+ if(autoShow)syncShowStatus(showPhase);
+ matrixPhotoCubes.update(positions,stageSpread,sec,e,showPhase&&mode==='text'?{fade:showPhase.textFade,photoOffset:showPhase.portraitIndex}:{});
+ if(showPhase&&mode!=='text')photoShow.update(showPhase.elapsed);camera.position.z+=((mode==='scatter'?65:mode==='sphere'&&autoShow?67:mode==='text'&&autoShow?74:mode==='ramref'?61:mode==='ramdepth'?74:mode==='ramspray'?85:88)-camera.position.z)*(1-Math.exp(-dt*.95));if(qs.has('capture')&&mode==='ramref')camera.position.z=61;
 renderer.render(scene,camera);
 if(qs.has('capture')&&!window.__ramCaptureSent&&ramReference.ready&&t>6800&&mode==='ramref'){
  window.__ramCaptureSent=true;
@@ -38,9 +52,9 @@ if(qs.has('capture')&&!window.__ramCaptureSent&&ramReference.ready&&t>6800&&mode
  },'image/png');
 }
 fpsFrames++;if(t-lastSample>=2500){const fps=Math.round(fpsFrames*1000/(t-lastSample));fpsFrames=0;lastSample=t;if(LOW&&t>8000&&fps<23)slowWindows++;else slowWindows=0;if(slowWindows>=2&&renderScale>.55){renderScale=Math.max(.55,Math.round((renderScale-.1)*100)/100);renderer.setPixelRatio(renderScale);slowWindows=0}if(qs.has('fps')){let hud=document.getElementById('fps-hud');if(!hud){hud=document.createElement('div');hud.id='fps-hud';hud.style.cssText='position:fixed;top:10px;left:10px;z-index:100;border:1px solid #6fe;background:#06172de0;padding:9px 12px;color:#7fecb8;font:14px monospace;border-radius:6px;pointer-events:none';document.body.appendChild(hud)}hud.textContent='Cinema '+quality+' / '+fps+' FPS / '+(paused?'暂停':playbackRate.toFixed(2)+'x')+' / '+Math.round(renderScale*100)+'% render / '+(mode==='ramspray'?ramSpray.count+' portraits ('+ramSpray.settledCount+' docked)':N+' cubes')+' / '+renderer.info.render.calls+' draws'}window.cinemaMetrics={fps,quality,renderScale,instances:N,drawCalls:renderer.info.render.calls,playbackRate,paused,mode,sprayCards:ramSpray.count,spraySettled:ramSpray.settledCount}}}requestAnimationFrame(draw);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.position.z=innerWidth<800?115:88;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-for(let k of ['text','sphere','matrix','scatter','ram','ramdepth','ramspray','ramref'])document.getElementById(k).onclick=()=>{autoShow=false;morph(k)};
-if(['text','sphere','matrix','scatter','ram','ramdepth','ramspray','ramref'].includes(qs.get('mode'))){
- autoShow=false;morph(qs.get('mode'));
+for(let k of ['text','sphere','matrix','scatter','ram','ramdepth','ramspray','ramref'])document.getElementById(k).onclick=()=>{autoShow=false;morph(k);updatePreviewURL()};
+if(!autoShow&&['text','sphere','matrix','scatter','ram','ramdepth','ramspray','ramref'].includes(qs.get('mode'))){
+ morph(qs.get('mode'));
 }
 
 // The queue and six-digit flip scoreboard are shared with the Canvas 2D fallback.
@@ -48,7 +62,7 @@ window.cinemaLottery=window.LotteryFlow.create({
   onStart:()=>{autoShow=false;morph('sphere');},
   onReveal:()=>{},
   onComplete:()=>{morph('text');effects.burst('gold');},
-  onReset:()=>{autoShow=true;autoStage=0;simClock=0;morph('scatter');}
+  onReset:()=>{autoShow=true;autoStage=0;simClock=0;morph('text');}
 });
 
 document.getElementById('operator-toggle').addEventListener('click',()=>{const open=document.body.classList.toggle('show-operator');document.getElementById('operator-toggle').textContent=open?'收起控制台':'控制台';});
@@ -68,7 +82,7 @@ photoInput.addEventListener('change',async()=>{
  photoStatus.textContent=result.loaded?'已载入 '+result.loaded+' 张照片'+(result.failed?'，失败 '+result.failed+' 张':'')+(result.limited?'（最多2000张）':''):'没有可读取的图片，保留当前图集';
  photoInput.value='';
  // Keep text/scatter on screen so width and portrait sliders are immediately observable.
- if(['text','scatter','matrix'].includes(selectedMode))return;
+ if(['text','scatter','matrix'].includes(selectedMode)||(autoShow&&selectedMode==='sphere'))return;
  autoShow=false;morph(selectedMode==='ramspray'?'ramspray':'ramref');
  if(selectedMode==='ramspray')ramSpray.replay(simClock/1000);
 });
@@ -100,9 +114,14 @@ const mixRange=document.getElementById('portrait-mix');
 const mixValue=document.getElementById('portrait-mix-value');
 function updatePreviewURL(){
  const url=new URL(location.href);
- url.searchParams.set('mode',mode);
+ if(autoShow){url.searchParams.delete('mode');url.searchParams.set('autoplay','1')}else{url.searchParams.set('mode',mode);url.searchParams.delete('autoplay')}
  url.searchParams.set('width',stageWidth.toFixed(2));
  url.searchParams.set('mix',String(Math.round(portraitMix.mix*100)));
+ url.searchParams.set('count',String(photoShow.count));
+ url.searchParams.set('radius',String(photoShow.radius));
+ url.searchParams.set('spin',photoShow.rotationSpeed.toFixed(2));
+ url.searchParams.set('scatterSpeed',photoShow.scatterSpeed.toFixed(1));
+ url.searchParams.set('photoSize',photoShow.photoSize.toFixed(1));
  history.replaceState(null,'',url);
 }
 function setStageWidth(value){
@@ -115,7 +134,7 @@ function setStageWidth(value){
 function setPortraitMix(value){
  const mix=bound(Number(value)||0,0,100);
  portraitMix.setMix(mix/100);
- matrixPhotoCubes.setMix(mix/100);
+ matrixPhotoCubes.setMix(autoShow&&mode==='text'?1:mix/100);
  mixRange.value=String(mix);
  mixValue.textContent=Math.round(mix)+'% · '+(mode==='matrix'?matrixPhotoCubes.count:portraitMix.count)+'张';
  updatePreviewURL();
@@ -128,6 +147,45 @@ for(const [id,targetMode] of [['preview-2027','text'],['preview-scatter','scatte
 }
 setStageWidth(stageWidth);
 setPortraitMix(initialMix*100);
+// Controls for the perpetual photo show. All timing runs on simClock.
+const showSettings=[
+  ['show-photo-count',n=>photoShow.setCount(n),Number(qs.get('count')||photoShow.count),v=>String(Math.round(v))],
+  ['show-ball-radius',n=>photoShow.setRadius(n),Number(qs.get('radius')||photoShow.radius),v=>String(v)],
+  ['show-spin-speed',n=>photoShow.setRotationSpeed(n),Number(qs.get('spin')||photoShow.rotationSpeed),v=>v.toFixed(2)+' rad/s'],
+  ['show-scatter-speed',n=>photoShow.setScatterSpeed(n),Number(qs.get('scatterSpeed')||photoShow.scatterSpeed),v=>v.toFixed(1)+'/s'],
+  ['show-photo-size',n=>{matrixPhotoCubes.setTextPhotoSize(n);return photoShow.setPhotoSize(n)},Number(qs.get('photoSize')||photoShow.photoSize),v=>v.toFixed(1)]
+];
+for(const [id,setter,defaultValue,formatter] of showSettings){
+ const slider=document.getElementById(id),label=document.getElementById(id+'-value');
+ slider.max=id==='show-photo-count'?String(quality==='low'?110:quality==='high'?260:190):slider.max;
+ function apply(){
+  const value=setter(Number(slider.value));
+  slider.value=String(value);label.textContent=formatter(value);
+  if(id==='show-photo-count'&&autoShow&&mode==='text'){
+   matrixPhotoCubes.setMode('text',targets,{showText:true,textLimit:value});
+   matrixPhotoCubes.setMix(1);
+  }
+ }
+ slider.value=String(defaultValue);apply();
+ slider.addEventListener('input',()=>{apply();updatePreviewURL();});
+}
+document.getElementById('photo-show-restart').addEventListener('click',()=>{
+ autoShow=true;autoStage=0;simClock=0;lastDraw=0;
+ morph('text');updatePreviewURL();const url=new URL(location.href);url.searchParams.delete('start');history.replaceState(null,'',url);
+});
+document.getElementById('photo-show-preview-sphere').addEventListener('click',()=>{
+ autoShow=true;autoStage=2;simClock=20000;lastDraw=0;
+ morph('sphere');updatePreviewURL();const url=new URL(location.href);url.searchParams.set('start','20');history.replaceState(null,'',url);
+});
+let lastShowLabel='';
+function syncShowStatus(phase){
+ const text=phase
+   ?(phase.mode==='text'?'2027 · '+(phase.elapsed<5000?'每0.5秒更新头像':'头像逐渐淡出'):
+      phase.mode==='scatter'?'照片散射 · 持续向外飞出':'照片球 · 缓慢旋转')
+     +' · '+Math.ceil((phase.duration-phase.elapsed)/1000)+'秒后切换'
+   :'手动模式 · 点击“从2027重播循环”恢复自动播放';
+ if(text!==lastShowLabel){document.getElementById('photo-show-stage').textContent=text;lastShowLabel=text;}
+}
 // Playback controls are separate from the lottery operator panel, so they remain accessible on projectors.
 const speedRange=document.querySelector('#speed-range');
 const speedValue=document.querySelector('#speed-value');
@@ -172,4 +230,4 @@ document.addEventListener('fullscreenchange',()=>{
 });
 syncSpeedUI();
 if(!mobile&&!['ramref','ramdepth','ramspray'].includes(qs.get('mode')))document.querySelector('#speed-dock').open=true;
-window.cinemaControls={get ramReferenceReady(){return ramReference.ready},get ramDepthReady(){return ramDepth.ready},setSpeed,morph,setStageWidth,setPortraitMix,burst:(kind='gold')=>effects.burst(kind),get width(){return stageWidth},get avatarCount(){return portraitMix.count},get portraitMix(){return portraitMix.mix},get matrixPhotoCubes(){return matrixPhotoCubes.count},get speed(){return playbackRate},get paused(){return paused}};
+window.cinemaControls={get photoShowMode(){return photoShow.mode},get autoShow(){return autoShow},get showConfig(){return {count:photoShow.count,radius:photoShow.radius,spin:photoShow.rotationSpeed,scatterSpeed:photoShow.scatterSpeed,photoSize:photoShow.photoSize}},get ramReferenceReady(){return ramReference.ready},get ramDepthReady(){return ramDepth.ready},setSpeed,morph,setStageWidth,setPortraitMix,burst:(kind='gold')=>effects.burst(kind),get width(){return stageWidth},get avatarCount(){return portraitMix.count},get portraitMix(){return portraitMix.mix},get matrixPhotoCubes(){return matrixPhotoCubes.count},get speed(){return playbackRate},get paused(){return paused}};

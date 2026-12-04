@@ -38,7 +38,7 @@ const file=p=>pathToFileURL(path.resolve(__dirname,'..',p)).href;
  const html=fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8'),app=fs.readFileSync(path.resolve(__dirname,'../app.js'),'utf8');
  for(const id of ['stage-width','portrait-mix','preview-2027','preview-scatter','stage-width-value','portrait-mix-value'])
   assert(html.includes('id="'+id+'"'),id+' control missing');
- assert(app.includes('portraitMix.setMode(k,targets)'), 'mode integration missing');
+ assert(app.includes("portraitMix.setMode(autoShow&&['text','scatter','sphere'].includes(k)?'none':k,targets)"), 'mode integration missing');
  assert(app.includes('portraitMix.update(positions,stageWidth,sec,e)'),'live update missing');
  assert(app.includes('dummy.position.x*=stageSpread'),'width should use particle positions');
  assert(app.includes("['text','scatter','matrix','sphere'].includes(mode)?stageWidth:1"),'width must not distort separate sheep silhouette');

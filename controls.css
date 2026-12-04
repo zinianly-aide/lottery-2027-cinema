@@ -92,3 +92,8 @@ body.spray-active .speed-dock:not([open]){max-height:58px}
 .control #enter-draw-button:disabled{opacity:.55;cursor:not-allowed}
 .control .enter-draw-row small{font-size:11px;color:#90ceee}
 body.reveal-running .enter-draw-status{display:none}
+
+/* Show controls remain operable even on landscape mobile projector screens. */
+.speed-dock[open] .dock-body{max-height:calc(100dvh - 105px);overflow-y:auto;overscroll-behavior:contain}
+.speed-dock #photo-show-stage{color:#bcecfb;font-weight:600}
+.speed-dock [id^="show-"]{accent-color:#b281ff}

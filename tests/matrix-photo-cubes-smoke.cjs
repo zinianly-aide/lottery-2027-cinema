@@ -53,9 +53,9 @@ const file=name=>pathToFileURL(path.resolve(__dirname,'..',name)).href;
  const app=fs.readFileSync(path.resolve(__dirname,'../app.js'),'utf8');
  const html=fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8');
  for(const piece of [
-  "matrixPhotoCubes.setMode(k,targets)",
-  "matrixPhotoCubes.setMix(mix/100)",
-  "matrixPhotoCubes.update(positions,stageSpread,sec,e)",
+  "matrixPhotoCubes.setMode(k,targets,{showText:autoShow&&k==='text',textLimit:photoShow.count})",
+  "matrixPhotoCubes.setMix(autoShow&&mode==='text'?1:mix/100)",
+  "matrixPhotoCubes.update(positions,stageSpread,sec,e,showPhase&&mode==='text'?",
   "matrixPhotoCubes.isPhotoCube(i)",
   "['preview-matrix','matrix']",
   "['text','scatter','matrix'].includes(selectedMode)"
