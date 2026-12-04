@@ -21,6 +21,7 @@ const file=name=>pathToFileURL(path.resolve(__dirname,'..',name)).href;
   const cube=effect.mesh;
   assert.equal(cube.type,'Mesh','InstancedMesh should present as mesh');
   assert(cube.isInstancedMesh&&cube.geometry.type==='BoxGeometry','must use real 3D boxes');
+  assert(Math.abs(cube.geometry.parameters.width-cube.geometry.parameters.height)<1e-9,'square atlas portraits should not be stretched');
   assert(cube.material.vertexShader.includes('vNormal=normal'),'must shade photo front vs colored sides');
   assert(cube.material.fragmentShader.includes('vNormal.z>.95'),'front face must receive portrait');
   assert.strictEqual(cube.material.uniforms.atlas.value,atlas,'atlas must be shared and not duplicated');

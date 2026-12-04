@@ -20,7 +20,7 @@ export function selectMatrixPhotoCubes(targets,maxCount){
 export function createMatrixPhotoCubes(T,scene,{quality='medium',atlas,getSourceCount=()=>12}={}){
  if(!atlas)throw Error('Matrix photo cube renderer requires a shared portrait atlas');
  const limit=quality==='low'?160:quality==='high'?450:320;
- const geometry=new T.BoxGeometry(1.06,1.12,.34);
+ const geometry=new T.BoxGeometry(1.06,1.06,.34);
  const tileIDs=new Float32Array(limit);
  for(let i=0;i<limit;i++)tileIDs[i]=i*11+Math.floor(i/12)*3;
  geometry.setAttribute('tileIndex',new T.InstancedBufferAttribute(tileIDs,1));
