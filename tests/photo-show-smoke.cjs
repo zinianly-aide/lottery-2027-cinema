@@ -34,10 +34,19 @@ const file=n=>pathToFileURL(path.resolve(__dirname,'..',n)).href;
   const show=createAutoPhotoShow(T,scene,{quality,atlas:texture,getSourceCount:()=>sources,camera});
   const cards=show.mesh;
   assert(cards.isInstancedMesh);
+  assert.equal(cards.geometry.type,'BoxGeometry','photo instances must be real cubes, not 2D planes');
+  assert(cards.geometry.parameters.depth>0,'photo face must have 3D thickness');
+  assert(cards.material.fragmentShader.includes('vNormal.z>.95'),'only front face should sample the portrait');
+  assert(cards.material.fragmentShader.includes('color=neon*'),'side faces must retain blue/purple neon');
   assert.equal(cards.material.uniforms.atlas.value,texture);
   assert(cards.geometry.getAttribute('instanceOpacity').isInstancedBufferAttribute);
   assert.equal(cards.count,0);
-  show.setMode('sphere');show.update(4500);
+  show.setMode('sphere',1350);show.update(4500);
+  const embedded=show.photoCubeIndices;
+  assert.equal(embedded.length,show.count);
+  assert(embedded.every(i=>show.isPhotoCube(i)));
+  assert(new Set(embedded).size===embedded.length,'each photo occupies its own particle index');
+  assert([0,1,2,3,4,5].some(i=>!show.isPhotoCube(i)),'ordinary particles must remain visible');
   assert.equal(cards.visible,true);assert.equal(cards.count,show.count);
   assert(cards.instanceMatrix.version>0);
   const mat=new T.Matrix4(),p=new T.Vector3(),q=new T.Quaternion(),scale=new T.Vector3();
@@ -52,7 +61,7 @@ const file=n=>pathToFileURL(path.resolve(__dirname,'..',n)).href;
   show.setPhotoSize(4.8);show.update(3500);cards.getMatrixAt(0,mat);mat.decompose(p,q,scale);
   assert(scale.x>2.8,'photo size controls visible card geometry');
   sources=120;show.update(3500);assert.equal(cards.material.uniforms.loaded.value,120);
-  show.setMode('scatter');assert.equal(cards.count,40);
+  show.setMode('scatter',1350);assert.equal(cards.count,40);
   show.setScatterSpeed(10);show.update(2200);cards.getMatrixAt(0,mat);mat.decompose(p,q,scale);
   const old=p.clone();show.update(2600);cards.getMatrixAt(0,mat);mat.decompose(p,q,scale);
   assert(p.distanceTo(old)>.1,'photos scatter constantly');
@@ -61,8 +70,8 @@ const file=n=>pathToFileURL(path.resolve(__dirname,'..',n)).href;
  }
  const source=fs.readFileSync(path.resolve(__dirname,'../app.js'),'utf8');
  const html=fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8');
- for(const item of ['getShowPhase(simClock)','photoShow.update(showPhase.elapsed)',"autoShow?getShowPhase(simClock).mode:'scatter'",
-    "autoShow&&k==='scatter'","gift.visible=k==='sphere'&&!autoShow",
+ for(const item of ['getShowPhase(simClock)','photoShow.update(showPhase.elapsed,stageSpread,positions)',"autoShow?getShowPhase(simClock).mode:'scatter'",
+    "voxelCloud.setVisible(k==='scatter')","gift.visible=k==='sphere'&&!autoShow",
     'showPhase.textFade','showPhase.portraitIndex','showSettings','getShowPhase(simClock).mode']){
   assert(source.includes(item),'app integration missing: '+item);
  }
